@@ -5,3 +5,4 @@ data.db
 .venv/
 venv/
 *.log
+*.md
