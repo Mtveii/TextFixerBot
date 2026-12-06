@@ -38,11 +38,12 @@ Telegram-бот «Сделай нормально»: отправляешь те
 
 **Монетизация, группы и надёжность**
 17. Rate limit: 20/день free, 500 premium; апсейл «Premium: /premium» в сообщении о лимите
-18. Premium через Telegram Stars (XTR): `/premium` → invoice → pre-checkout → `is_premium`; `/grantprem <tg_id>` для админа
+18. Premium через Telegram Stars (XTR): `/premium` → invoice → pre-checkout → `is_premium`; `/grantprem <tg_id>` и `/revokeprem <tg_id>` для админа
 19. Группы: бот отвечает только на reply на своё сообщение или @упоминание (mention вырезается из текста)
 20. Интерфейс ru/uk/en (`app/i18n.py`, авто по `language_code` клиента); промпты LLM остаются на русском
 21. PENDING переживает рестарт при наличии Redis (write-through + hydrate); без Redis — память (лимит 5000)
 22. Телеметрия: таблица events (llm_error / error / gen / feedback / purchase), `/report`, расширенный `/admin` (авто-prune старше 3 дней)
+23. Админ-управление: фильтруемые списки пользователей, карточка активности, Premium, бан и снятие бана
 
 ## Быстрый старт
 
@@ -67,7 +68,7 @@ docker compose up --build
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
 | `BOT_TOKEN` | — | Токен бота (обязателен) |
-| `ADMIN_IDS` | — | Telegram id админов через запятую (доступ к `/admin`, `/grantprem`) |
+| `ADMIN_IDS` | — | Telegram id админов через запятую (доступ к админ-командам) |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` | — | Ключи LLM-провайдеров |
 | `LLM_ORDER` | `groq,gemini,openai` | Порядок проб бэкендов |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./data.db` | Postgres для прода: `postgresql+asyncpg://...` |
@@ -162,7 +163,9 @@ WEBHOOK_PORT=8080
 
 **Телеметрия (events).** Модель `Event`: `llm_error` (сбои бэкендов), `error` (необработанные апдейты), `gen` (время генерации в мс), `feedback` (`/report <текст>`), `purchase` (Stars), `grant`. `/admin` показывает 24ч-агрегаты и топ стилей; записи старше 3 дней чистятся автоматически.
 
-**Telegram Stars / Premium.** `/premium` отправляет XTR-invoice (`PREMIUM_STARS_PRICE`, по умолчанию 150 звёзд); после `successful_payment` ставится `is_premium=True`. Апсейл встроен в сообщение о дневном лимите; `/grantprem <telegram_id>` доступен админу.
+**Админ-панель.** `/admin` открывает статистику и кнопки фильтрации пользователей по всем аккаунтам, Premium, бесплатному тарифу и бану. Карточка пользователя показывает дату регистрации, запросы, избранное и использование за сегодня. Админ может управлять баном кнопками или командами `/ban <telegram_id> [причина]` и `/unban <telegram_id>`, а тарифом — через `/grantprem <telegram_id>` и `/revokeprem <telegram_id>`. Для навигации по списку есть `/users [all|premium|free|banned] [страница]`; карточку можно открыть командой `/user <telegram_id>`. Забаненные пользователи блокируются во всех основных типах обновлений; ID из `ADMIN_IDS` нельзя забанить или изменить им тариф.
+
+**Telegram Stars / Premium.** `/premium` отправляет XTR-invoice (`PREMIUM_STARS_PRICE`, по умолчанию 150 звёзд); после `successful_payment` ставится `is_premium=True`. Апсейл встроен в сообщение о дневном лимите; `/grantprem <telegram_id>` и `/revokeprem <telegram_id>` доступны админу.
 
 **Группы.** В группах/супергруппах бот обрабатывает только reply на своё сообщение или `@mention` (mention вырезается из текста) — `app/bot/group_gate.py`. В ЛС ограничений нет.
 

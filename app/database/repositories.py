@@ -29,6 +29,52 @@ async def get_user_by_tg(session: AsyncSession, telegram_id: int) -> User | None
     return (await session.execute(select(User).where(User.telegram_id == telegram_id))).scalar_one_or_none()
 
 
+def _admin_user_filter(status: str):
+    if status == "premium":
+        return User.is_premium.is_(True), User.is_banned.is_(False)
+    if status == "free":
+        return User.is_premium.is_(False), User.is_banned.is_(False)
+    if status == "banned":
+        return (User.is_banned.is_(True),)
+    return ()
+
+
+async def list_admin_users(
+    session: AsyncSession, status: str = "all", limit: int = 8, offset: int = 0
+) -> list[User]:
+    query = select(User).order_by(desc(User.created_at), desc(User.id))
+    for criterion in _admin_user_filter(status):
+        query = query.where(criterion)
+    rows = (await session.execute(query.limit(limit).offset(offset))).scalars().all()
+    return list(rows)
+
+
+async def count_admin_users(session: AsyncSession, status: str = "all") -> int:
+    query = select(func.count(User.id))
+    for criterion in _admin_user_filter(status):
+        query = query.where(criterion)
+    return (await session.execute(query)).scalar() or 0
+
+
+async def admin_user_stats(session: AsyncSession, user_id: int) -> dict[str, int]:
+    requests = (
+        await session.execute(
+            select(func.count(RewriteRequest.id)).where(RewriteRequest.user_id == user_id)
+        )
+    ).scalar() or 0
+    favorites = (
+        await session.execute(select(func.count(Favorite.id)).where(Favorite.user_id == user_id))
+    ).scalar() or 0
+    today_usage = (
+        await session.execute(
+            select(
+                func.coalesce(func.sum(Usage.count_text + Usage.count_voice + Usage.count_vision), 0)
+            ).where(Usage.user_id == user_id, Usage.day == date.today())
+        )
+    ).scalar() or 0
+    return {"requests": requests, "favorites": favorites, "today_usage": today_usage}
+
+
 async def create_request(
     session: AsyncSession,
     user_id: int,

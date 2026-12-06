@@ -24,6 +24,7 @@ from app.bot.handlers import (
     voice,
 )
 from app.bot.keyboards.main import recipient_kb
+from app.bot.middlewares import BannedUserMiddleware
 from app.core.config import get_settings
 from app.core.db import get_session_factory, init_db
 from app.core.migrations import ensure_schema
@@ -127,6 +128,11 @@ def build_dispatcher(storage=None) -> Dispatcher:
     from app.ai.provider import LLMProvider
 
     dp = Dispatcher(storage=storage or MemoryStorage())
+    ban_middleware = BannedUserMiddleware()
+    dp.message.outer_middleware(ban_middleware)
+    dp.callback_query.outer_middleware(ban_middleware)
+    dp.inline_query.outer_middleware(ban_middleware)
+    dp.pre_checkout_query.outer_middleware(ban_middleware)
 
     factory = get_session_factory()
 

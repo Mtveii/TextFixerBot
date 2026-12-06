@@ -3,7 +3,18 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -18,6 +29,10 @@ class User(Base):
     target_lang: Mapped[str | None] = mapped_column(String(8), nullable=True, default=None)
     save_history: Mapped[bool] = mapped_column(Boolean, default=True)
     is_premium: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_banned: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    ban_reason: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    banned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    banned_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=None)
     style_profile: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
     custom_style: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC).replace(tzinfo=None))
