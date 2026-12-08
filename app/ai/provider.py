@@ -228,11 +228,12 @@ class LLMProvider:
         recipient: str | None = None,
         context_text: str | None = None,
         reply_mode: bool = False,
+        another_variant: bool = False,
     ) -> dict:
         if not self.configured:
             return _offline_rewrite(text, style)
         user_prompt = build_user_prompt(
-            text, style, target_lang, custom_style, user_style, recipient, context_text, reply_mode
+            text, style, target_lang, custom_style, user_style, recipient, context_text, reply_mode, another_variant
         )
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},

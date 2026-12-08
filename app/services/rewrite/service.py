@@ -42,13 +42,14 @@ async def rewrite_text(
     recipient: str | None = None,
     context_text: str | None = None,
     reply_mode: bool = False,
+    another_variant: bool = False,
 ) -> dict:
     lang = detect_language(text)
     intent_hint = detect_intent_hint(text)
     chunks = split_long_text(text)
     if len(chunks) == 1:
         result = await provider.rewrite(
-            text, style, target_lang, custom_style, user_style, recipient, context_text, reply_mode
+            text, style, target_lang, custom_style, user_style, recipient, context_text, reply_mode, another_variant
         )
     else:
         parts = []

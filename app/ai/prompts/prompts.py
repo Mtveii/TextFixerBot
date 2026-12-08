@@ -1,10 +1,12 @@
 """System + user prompt builder. Model must return strict JSON."""
 from __future__ import annotations
 
+from app.services.styles.service import EXTRA_ACTIONS, STYLES
+
 SYSTEM_PROMPT = """Ты — SayItBetterBot «Сделай нормально». Превращаешь сырой текст в понятное, естественное сообщение.
 
 КРИТИЧЕСКИЕ ПРАВИЛА:
-1. НЕ меняй смысл и факты. Меняй только форму. Не добавляй эмоций/фактов, которых нет в исходнике (кроме лёгкой вежливости в рамках стиля).
+1. НЕ меняй смысл и ключевые факты. Меняй только форму. Не выдумывай новых фактов; лёгкий юмор, ирония, теплота и эмоциональная окраска разрешены, если этого требует выбранный стиль (например, humor, friendly) или КАСТОМНЫЙ СТИЛЬ.
 2. Пиши естественно, как живой человек. Убирай AI-шаблонность, канцелярит, лишнюю вежливость.
 3. Сохраняй язык результата = target_lang (по умолчанию = язык исходника: ru/uk/en).
 4. Определи intent из списка: cancellation, apology, request, thanks, congrats, invitation, question, conflict, explanation, reminder, business, other.
@@ -18,6 +20,7 @@ SYSTEM_PROMPT = """Ты — SayItBetterBot «Сделай нормально». 
 - soft: мягко, для конфликтов/извинений
 - short: максимально коротко, суть
 - confident: уверенно, без лишних оправданий
+- humor: взрослый, уверенный юмор и сухая самоирония; чётко, решительно и по делу, без детскости и кривляний
 - fix: исправить только орфографию/пунктуацию, стиль не менять
 """
 
@@ -31,13 +34,17 @@ def build_user_prompt(
     recipient: str | None = None,
     context_text: str | None = None,
     reply_mode: bool = False,
+    another_variant: bool = False,
 ) -> str:
     parts = [f"ИСХОДНИК:\n{text}"]
     parts.append(f"СТИЛЬ: {style}")
+    style_meta = STYLES.get(style) or EXTRA_ACTIONS.get(style)
+    if style_meta and style_meta.get("instruction"):
+        parts.append(f"ИНСТРУКЦИЯ СТИЛЯ: {style_meta['instruction']}")
     if target_lang:
         parts.append(f"ЯЗЫК РЕЗУЛЬТАТА: {target_lang}")
     if custom_style:
-        parts.append(f"КАСТОМНЫЙ СТИЛЬ (только для этого запроса): {custom_style}")
+        parts.append(f"КАСТОМНЫЙ СТИЛЬ (ПРИОРИТЕТ над базовым стилем, только для этого запроса): {custom_style}")
     if user_style:
         parts.append(f"СТИЛЬ ПОЛЬЗОВАТЕЛЯ (писать как он): {user_style}")
     if recipient:
@@ -46,6 +53,8 @@ def build_user_prompt(
         parts.append(f"КОНТЕКСТ ПЕРЕПИСКИ (предыдущее сообщение, нужен ОТВЕТ на него):\n{context_text}")
     if reply_mode:
         parts.append("РЕЖИМ: это ответ на сообщение собеседника, а не отдельный текст.")
+    if another_variant:
+        parts.append("ВАЖНО: предложи совсем другой по формулировке вариант, не похожий на предыдущий, но с тем же смыслом и в том же стиле.")
     parts.append("Верни JSON по схеме. alternatives: 2-3 РАЗНЫХ варианта в других стилях (не копии).")
     return "\n\n".join(parts)
 

@@ -32,6 +32,11 @@ STYLES: dict[str, dict] = {
         "title": "Уверенно", "titles": {"uk": "Впевнено", "en": "Confident"},
         "instruction": "Уверенно и прямо: убрать лишние оправдания, неуверенные формулировки и чрезмерные извинения, сохранив вежливость.",
     },
+    "humor": {
+        "emoji": "😄",
+        "title": "С юмором", "titles": {"uk": "З гумором", "en": "Humorous"},
+        "instruction": "Взрослый, уверенный юмор и сухая самоирония без детскости, сюсюканья и лишних оправданий. Пиши чётко, по делу и решительно, но с тонкой остроумной подачей — как харизматичный деловой человек.",
+    },
 }
 
 EXTRA_ACTIONS: dict[str, dict] = {
@@ -45,7 +50,7 @@ EXTRA_ACTIONS: dict[str, dict] = {
     "no_apologies": {"emoji": "🚫", "title": "Без лишних извинений", "titles": {"uk": "Без зайвих вибачень", "en": "No over-apologies"}, "instruction": "Убери чрезмерные оправдания, оставь спокойную вежливость."},
 }
 
-STYLE_ORDER = ["neutral", "formal", "friendly", "soft", "short", "confident"]
+STYLE_ORDER = ["neutral", "formal", "friendly", "soft", "short", "confident", "humor"]
 
 LANG_NAMES = {"ru": "русский", "uk": "українська", "en": "English"}
 

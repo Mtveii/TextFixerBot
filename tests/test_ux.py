@@ -18,8 +18,8 @@ def test_style_kb_two_columns():
 
     kb = style_choice_kb()
     buttons = [b for row in kb.inline_keyboard for b in row]
-    assert len(buttons) == 7  # 6 стилей + свой стиль
-    assert len(kb.inline_keyboard) == 4  # 3 ряда × 2 + ряд «Свой стиль»
+    assert len(buttons) == 8  # 7 стилей + свой стиль
+    assert len(kb.inline_keyboard) == 4  # 4 ряда × 2 (включая «С юмором» и «Свой стиль»)
     assert all(b.callback_data.startswith("style:") for b in buttons)
 
 

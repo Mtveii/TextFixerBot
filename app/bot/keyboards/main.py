@@ -7,13 +7,13 @@ from app.services.styles.service import STYLE_ORDER, STYLES
 
 
 def style_choice_kb() -> InlineKeyboardMarkup:
-    """6 базовых стилей в 2 колонки + свой стиль (вместо 7 рядов по одной кнопке)."""
-    pair = []
-    for code in STYLE_ORDER:
-        s = STYLES[code]
-        pair.append(InlineKeyboardButton(text=f"{s['emoji']} {s['title']}", callback_data=f"style:{code}"))
-    rows = [pair[i : i + 2] for i in range(0, len(pair), 2)]
-    rows.append([InlineKeyboardButton(text="➕ Свой стиль", callback_data="style:custom")])
+    """7 базовых стилей + свой стиль в 2 колонки (4 ряда × 2 кнопки)."""
+    buttons = [
+        InlineKeyboardButton(text=f"{STYLES[code]['emoji']} {STYLES[code]['title']}", callback_data=f"style:{code}")
+        for code in STYLE_ORDER
+    ]
+    buttons.append(InlineKeyboardButton(text="➕ Свой стиль", callback_data="style:custom"))
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

@@ -68,6 +68,7 @@ async def _do_rewrite(
     use_pending: bool = True,
     extra_style: str | None = None,
     edit_message=None,
+    another_variant: bool = False,
 ):
     """Run rewrite for pending text. Returns (request_id, main_text).
 
@@ -134,6 +135,7 @@ async def _do_rewrite(
                 recipient=pending.get("recipient"),
                 context_text=context_text,
                 reply_mode=reply_mode,
+                another_variant=another_variant,
             )
         finally:
             if typing_task is not None:
@@ -163,7 +165,7 @@ async def _do_rewrite(
             duration_ms=gen_ms,
         )
     # карточка результата: редактируем сообщение вместо инициализации новых
-    body = format_multi(eff_style, main_text, alts)
+    body = format_multi(eff_style, main_text, alts, custom_style=custom)
     suggestion = result.get("suggestion") or INTENT_SUGGESTIONS.get(intent, "")
     if suggestion:
         body += f"\n\n🤔 {html.escape(suggestion)}"
@@ -258,6 +260,8 @@ async def on_style(query: CallbackQuery, state: FSMContext):
         except Exception:
             pass
         return
+    if code not in ("custom", "custom_saved"):
+        PENDING.get(query.from_user.id, {}).pop("custom_style", None)
     try:
         await query.answer(f"Делаю {style_label(code)}…")
     except Exception:
@@ -285,10 +289,7 @@ async def on_another(query: CallbackQuery):
         await query.answer("Генерирую другой вариант…")
     except Exception:
         pass
-    # pass a nudge via custom_style to force difference
-    pending["custom_style"] = "Совсем другой вариант, не похожий на предыдущий, но с тем же смыслом."
-    await _do_rewrite(query, query.from_user.id, style=style, edit_message=query.message)
-    pending.pop("custom_style", None)
+    await _do_rewrite(query, query.from_user.id, style=style, edit_message=query.message, another_variant=True)
 
 
 @router.callback_query(F.data.startswith("restyle:"))
