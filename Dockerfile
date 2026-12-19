@@ -1,15 +1,16 @@
-FROM python:3.13-slim
-
+# syntax=docker/dockerfile:1
+FROM rust:1.100-slim AS builder
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && useradd -r bot
-COPY . .
-RUN chown -R bot:bot /app
-USER bot
+RUN apt-get update && apt-get install -y pkg-config libssl-dev build-essential && rm -rf /var/lib/apt/lists/*
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release
+COPY src ./src
+RUN touch src/main.rs && cargo build --release
 
-# python-based: /health in webhook mode, PID-1 liveness in polling mode
-# (slim image has no pgrep/curl)
-HEALTHCHECK --interval=30s --timeout=6s --start-period=15s --retries=3 \
-    CMD python -m app.healthcheck || exit 1
-
-CMD ["python", "-m", "app.main"]
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y libssl3 ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=builder /app/target/release/textfixerbot /usr/local/bin/textfixerbot
+COPY .env.example .env
+EXPOSE 8080
+CMD ["textfixerbot"]
